@@ -15,6 +15,14 @@ namespace WpfVisualTreeMcp.Tests;
 public class IpcSerializerTests
 {
     [Fact]
+    public void ClrReadModeRoundTripsAndDefaultsToAutomatic()
+    {
+        var serialized = IpcSerializer.SerializeRequest(new ClrReadRequest { Mode = ClrReadMode.Object });
+        var request = IpcSerializer.DeserializeRequest(serialized)!.Value;
+        IpcSerializer.DeserializeRequestData<ClrReadRequest>(request.data)!.Mode.Should().Be(ClrReadMode.Object);
+        IpcSerializer.Deserialize<ClrReadRequest>("{}")!.Mode.Should().Be(ClrReadMode.Auto);
+    }
+    [Fact]
     public void NotificationsAndInteractionMethodsSerializeAsTypedStrings()
     {
         using var notification = JsonDocument.Parse(IpcSerializer.Serialize(new PropertyChangedNotification()));

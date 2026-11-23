@@ -28,6 +28,10 @@ public interface IWpfControlTransport
     Task<JsonElement> ReadAsync(string handle, string path, string fields);
     async Task<ClrReadEnvelope> ReadTypedAsync(string handle, string path, string fields) =>
         IpcSerializer.Deserialize<ClrReadEnvelope>((await ReadAsync(handle, path, fields)).GetRawText()) ?? throw new InvalidOperationException("Missing CLR read envelope.");
+    Task<ClrReadEnvelope> ReadObjectAsync(string handle, string path, string fields) =>
+        throw new NotSupportedException("This transport does not support explicit CLR object reads.");
+    Task<ClrReadEnvelope> ReadCollectionAsync(string handle, string path, string fields) =>
+        throw new NotSupportedException("This transport does not support explicit CLR collection reads.");
     Task<JsonElement> GetTreeAsync(string? handle = null);
     Task<VisualTreeResult> GetTypedTreeAsync(string? handle = null);
     Task<BindingsResult> GetTypedBindingsAsync(string handle);
@@ -155,6 +159,8 @@ public class WpfElement : IEquatable<WpfElement>
     public async Task<string?> EffectTypeNameAsync() => WpfSession.Value((await ReadAsync("", "Effect")).GetProperty("value"), "Effect").GetProperty("type").GetString();
     public Task<JsonElement> ReadAsync(string path, string fields) => Owner.Transport.ReadAsync(Handle, path, fields);
     public Task<ClrReadEnvelope> ReadTypedAsync(string path, string fields) => Owner.Transport.ReadTypedAsync(Handle, path, fields);
+    public Task<ClrReadEnvelope> ReadObjectAsync(string path, string fields) => Owner.Transport.ReadObjectAsync(Handle, path, fields);
+    public Task<ClrReadEnvelope> ReadCollectionAsync(string path, string fields) => Owner.Transport.ReadCollectionAsync(Handle, path, fields);
     public async Task<T> ReadProjectionAsync<T>(string path, string fields, Func<JsonElement, T> convert)
     {
         var value = (await ReadTypedAsync(path, fields)).Value;

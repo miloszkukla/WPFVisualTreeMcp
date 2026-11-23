@@ -30,7 +30,7 @@ public sealed class ClrReader
     public string Read(object root, string path, string[] fields, int skip, int take, bool membersOnly = false) =>
         IpcSerializer.Serialize(ReadTyped(root, path, fields, skip, take, membersOnly));
 
-    public ClrReadEnvelope ReadTyped(object root, string path, string[] fields, int skip, int take, bool membersOnly = false)
+    public ClrReadEnvelope ReadTyped(object root, string path, string[] fields, int skip, int take, bool membersOnly = false, ClrReadMode mode = ClrReadMode.Auto)
     {
         if (skip < 0 || skip > 10000 || take < 1 || take > 200 || fields.Length > 50)
             throw new ArgumentOutOfRangeException(nameof(take), "skip 0-10000, take 1-200 and at most 50 fields are supported.");
@@ -45,7 +45,10 @@ public sealed class ClrReader
             return new ClrReadEnvelope { Kind = ClrReadKind.Members, Type = value.GetType().FullName,
                 TotalCount = members.Length, Skip = skip, Truncated = members.Length > skip + take, Members = members.Skip(skip).Take(take).ToList() };
         }
-        if (value is IEnumerable enumerable && !(value is string))
+        if (!Enum.IsDefined(typeof(ClrReadMode), mode)) throw new ArgumentOutOfRangeException(nameof(mode));
+        if (mode == ClrReadMode.Collection && (value is not IEnumerable || value is string))
+            throw new InvalidOperationException("The requested CLR value is not a collection.");
+        if (mode != ClrReadMode.Object && value is IEnumerable enumerable && !(value is string))
         {
             var clock = Stopwatch.StartNew();
             var rows = new List<object?>();

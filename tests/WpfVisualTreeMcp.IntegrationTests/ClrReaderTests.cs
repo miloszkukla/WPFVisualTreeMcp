@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using WpfVisualTreeMcp.Inspector;
+using WpfVisualTreeMcp.Shared.Ipc;
 using WpfVisualTreeMcp.Shared.Models;
 using Xunit;
 
@@ -24,6 +25,33 @@ public class ClrReaderTests
         public string Code { get; }
         public string CodeStatus { get; }
     }
+
+    private sealed class EnumerableObject : List<Entry>
+    {
+        public string Name => "container";
+    }
+
+    [Fact]
+    public void ExplicitObjectReadProjectsPropertiesOfEnumerableWithoutEnumerating()
+    {
+        var value = new EnumerableObject { new Entry("A", "Accepted") };
+        var result = new ClrReader().ReadTyped(value, "", new[] { "Name" }, 0, 10, mode: ClrReadMode.Object);
+        Assert.Equal(ClrReadKind.Object, result.Kind);
+        Assert.Equal("container", result.Value.GetProperty("Name").GetProperty("value").GetString());
+    }
+
+    [Fact]
+    public void ExplicitCollectionReadProjectsItemsOfEnumerable()
+    {
+        var value = new EnumerableObject { new Entry("A", "Accepted") };
+        var result = new ClrReader().ReadTyped(value, "", new[] { "Code" }, 0, 10, mode: ClrReadMode.Collection);
+        Assert.Equal(ClrReadKind.Collection, result.Kind);
+        Assert.Equal("A", Assert.Single(result.Items!).GetProperty("Code").GetProperty("value").GetString());
+    }
+
+    [Fact]
+    public void ExplicitCollectionReadRejectsNonCollection() =>
+        Assert.Throws<InvalidOperationException>(() => new ClrReader().ReadTyped(new Model(), "", Array.Empty<string>(), 0, 1, mode: ClrReadMode.Collection));
 
     [Fact]
     public void ReadCollectionProjectsRequestedFieldsAndReportsPaging()

@@ -9,7 +9,7 @@ namespace WpfVisualTreeMcp.Server.Services;
 public interface IIpcBridge
 {
     Task<InspectionIdentityResponse> GetInspectionIdentityAsync();
-    Task<ClrReadResponse> ReadClrAsync(string elementHandle, string path, string[] fields, int skip, int take, string? generation, bool membersOnly = false);
+    Task<ClrReadResponse> ReadClrAsync(string elementHandle, string path, string[] fields, int skip, int take, string? generation, bool membersOnly = false, ClrReadMode mode = ClrReadMode.Auto);
 
     /// <summary>
     /// Gets the visual tree from the attached process.

@@ -4,6 +4,9 @@ using WpfVisualTreeMcp.Shared.Models;
 
 namespace WpfVisualTreeMcp.Shared.Ipc;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum ClrReadMode { Auto, Object, Collection }
+
 public class ClrReadRequest : IpcRequest
 {
     public override IpcRequestType RequestType => IpcRequestType.ReadClr;
@@ -14,6 +17,7 @@ public class ClrReadRequest : IpcRequest
     public int Take { get; set; } = 50;
     public string? Generation { get; set; }
     public bool MembersOnly { get; set; }
+    public ClrReadMode Mode { get; set; }
 }
 
 public class ClrReadResponse : IpcResponse
