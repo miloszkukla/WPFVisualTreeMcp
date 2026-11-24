@@ -515,6 +515,38 @@ public class WpfControlsTests
         WpfVisualTreeMcp.Shared.Ipc.IpcSerializer.Deserialize<WpfVisualTreeMcp.Shared.Ipc.ClrReadEnvelope>(JsonSerializer.Serialize(value))!;
 
     [Fact]
+    public async Task ClrObjectCollectionUsesExplicitCollectionModeAndPreservesChildPaths()
+    {
+        var transport = new Mock<IWpfControlTransport>(MockBehavior.Strict);
+        transport.Setup(x => x.FindAsync(null, "ListBox", null, null, null, true, 10000)).ReturnsAsync("list");
+        transport.Setup(x => x.ReadCollectionAsync("list", "Root.Children", "Name"))
+            .ReturnsAsync(ReadEnvelope(new { kind = "collection", truncated = false, deadlineReached = false, items = new[] { new { Name = new { value = "one" } } } }));
+        var list = await new WpfControls(transport.Object).FindAsync<ListBox>();
+
+        var children = await new ClrObject(list, "Root.Children").ReadCollectionAsync("Name", (location, item) =>
+            (location.Path, Name: WpfSession.Value(item, "Name").GetString()));
+
+        children.IsComplete.Should().BeTrue();
+        children.Items.Should().ContainSingle().Which.Should().Be(("Root.Children[0]", "one"));
+        transport.VerifyAll();
+    }
+
+    [Fact]
+    public async Task ClrObjectCollectionPropagatesNonCollectionFailure()
+    {
+        var transport = new Mock<IWpfControlTransport>(MockBehavior.Strict);
+        transport.Setup(x => x.FindAsync(null, "ListBox", null, null, null, true, 10000)).ReturnsAsync("list");
+        transport.Setup(x => x.ReadCollectionAsync("list", "Root.Children", "Name"))
+            .ThrowsAsync(new InvalidOperationException("The requested CLR value is not a collection."));
+        var list = await new WpfControls(transport.Object).FindAsync<ListBox>();
+
+        var read = () => new ClrObject(list, "Root.Children").ReadCollectionAsync("Name", (_, item) => item);
+
+        await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*not a collection*");
+        transport.VerifyAll();
+    }
+
+    [Fact]
     public async Task CollectionReadPreservesCompletenessAndDefersItemConversion()
     {
         var transport = new Mock<IWpfControlTransport>(MockBehavior.Strict);

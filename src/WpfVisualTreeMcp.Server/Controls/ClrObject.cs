@@ -6,6 +6,8 @@ namespace WpfVisualTreeMcp.Server.Controls;
 /// <summary>A path-backed reference to a CLR object owned by a visual element. Indexed paths follow the current collection order.</summary>
 public sealed class ClrObject(WpfElement root, string path)
 {
+    public string Path => path;
+
     public ClrObject Property(string name)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Any(character => !char.IsLetterOrDigit(character) && character != '_'))
@@ -28,7 +30,7 @@ public sealed class ClrObject(WpfElement root, string path)
 
     public async Task<ClrObjectCollection<T>> ReadCollectionAsync<T>(string fields, Func<ClrObject, JsonElement, T> convert)
     {
-        var envelope = await root.ReadTypedAsync(path, fields);
+        var envelope = await root.ReadCollectionAsync(path, fields);
         var isCollection = envelope.Kind == ClrReadKind.Collection;
         if (!isCollection) return new ClrObjectCollection<T>(false, false, []);
         var complete = envelope.Truncated == false && envelope.DeadlineReached == false;
