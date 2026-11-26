@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using WpfVisualTreeMcp.Inspector;
+using WpfVisualTreeMcp.Shared.Ipc;
 using Xunit;
 
 namespace WpfVisualTreeMcp.IntegrationTests;
@@ -19,9 +20,9 @@ public class RenderedTextLayoutTests
     {
         OnSta(() =>
         {
-            var block = new TextBlock { FontSize = 16, LayoutTransform = new ScaleTransform(1.25, 1.25) };
+            var block = new TextBlock { FontSize = 16, Foreground = Brushes.Black, LayoutTransform = new ScaleTransform(1.25, 1.25) };
             block.Inlines.Add(new Run("Prefix "));
-            block.Inlines.Add(new Bold(new Run("target") { FontSize = 24 }));
+            block.Inlines.Add(new Bold(new Run("target") { FontSize = 24 }) { Foreground = Brushes.Red, FontStyle = FontStyles.Italic });
             var original = block.Text;
             WithWindow(block, window =>
             {
@@ -40,6 +41,11 @@ public class RenderedTextLayoutTests
                 Assert.True(ReferenceEquals(hit, block) || hit is Run run && run.Parent is Bold);
                 Assert.Equal(original, block.Text);
                 Assert.Equal(2, layout.GetProperty("runs").GetArrayLength());
+                var runs = layout.GetProperty("runs").Deserialize<TextRunProjection[]>(new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+                Assert.Equal(0xFF000000u, runs[0].ForegroundArgb);
+                Assert.Equal(TextRunFontStyle.Normal, runs[0].FontStyle);
+                Assert.Equal(0xFFFF0000u, runs[1].ForegroundArgb);
+                Assert.Equal(TextRunFontStyle.Italic, runs[1].FontStyle);
             });
         });
     }

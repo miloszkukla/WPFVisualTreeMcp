@@ -253,7 +253,16 @@ public sealed class ClrReader
                     }
                     index += length;
                 }
-                runs.Add(new TextRunProjection { Text = runText, Offset = start, Characters = characters });
+                var inline = position.Parent as TextElement;
+                var foreground = (inline?.Foreground ?? block.Foreground) as SolidColorBrush;
+                var style = inline?.FontStyle ?? block.FontStyle;
+                runs.Add(new TextRunProjection
+                {
+                    Text = runText, Offset = start, Characters = characters,
+                    ForegroundArgb = foreground == null ? (uint?)null : ((uint)foreground.Color.A << 24) | ((uint)foreground.Color.R << 16)
+                        | ((uint)foreground.Color.G << 8) | foreground.Color.B,
+                    FontStyle = style == FontStyles.Italic ? TextRunFontStyle.Italic : style == FontStyles.Oblique ? TextRunFontStyle.Oblique : TextRunFontStyle.Normal
+                });
                 offset = start + runText.Length;
                 if (deadlineReached) break;
             }

@@ -35,7 +35,16 @@ public sealed class TextLayoutProjection
     [JsonRequired] public bool DeadlineReached { get; set; }
     [JsonRequired] public List<TextRunProjection> Runs { get; set; } = new();
 }
-public sealed class TextRunProjection { public string Text { get; set; } = ""; public int Offset { get; set; } [JsonRequired] public List<TextCharacterProjection> Characters { get; set; } = new(); }
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum TextRunFontStyle { Normal, Italic, Oblique }
+public sealed class TextRunProjection
+{
+    public string Text { get; set; } = "";
+    public int Offset { get; set; }
+    public uint? ForegroundArgb { get; set; }
+    public TextRunFontStyle? FontStyle { get; set; }
+    [JsonRequired] public List<TextCharacterProjection> Characters { get; set; } = new();
+}
 public sealed class TextCharacterProjection
 {
     [JsonRequired] public int Offset { get; set; } [JsonRequired] public int Length { get; set; }

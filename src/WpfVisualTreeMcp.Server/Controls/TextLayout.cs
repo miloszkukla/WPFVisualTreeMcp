@@ -14,8 +14,11 @@ public sealed class TextLayout
     public bool IsTruncated => projection.Truncated;
     public bool DeadlineReached => projection.DeadlineReached;
     public long WindowHandle => projection.WindowHandle;
+    public IEnumerable<RenderedTextRun> Runs => projection.Runs.Select(run => new RenderedTextRun(run.Offset, run.Text, run.ForegroundArgb, run.FontStyle));
     public IEnumerable<TextCharacter> Characters => projection.Runs.SelectMany(run => run.Characters.Select(character => new TextCharacter(character)));
 }
+
+public sealed record RenderedTextRun(int Offset, string Text, uint? ForegroundArgb, TextRunFontStyle? FontStyle);
 
 public sealed class TextCharacter(TextCharacterProjection projection)
 {
